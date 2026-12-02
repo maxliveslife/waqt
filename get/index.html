@@ -250,6 +250,13 @@ function size(){const r=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio
  copyBottom=document.querySelector('.copy').getBoundingClientRect().bottom-r.top;if(still)paint(5200)}
 
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Safari on iPhone often drops the click it should make from a tap while the canvas is drawing, so a clean tap presses the link itself.
+{let d=null;
+ document.addEventListener('touchstart',e=>{const el=e.target.closest('a,button'),p=e.touches[0];d=el&&e.touches.length===1?{el,x:p.clientX,y:p.clientY,at:e.timeStamp}:null},{passive:true});
+ document.addEventListener('touchcancel',()=>{d=null},{passive:true});
+ document.addEventListener('touchend',e=>{const t=d,p=e.changedTouches[0];d=null;
+  if(!t||!e.cancelable||e.timeStamp-t.at>500||Math.hypot(p.clientX-t.x,p.clientY-t.y)>12)return;
+  e.preventDefault();t.el.click()},{passive:false})}
 // ---------- pages: the scene moves aside (0 = home, 1 = away) and the words come in over the same sky ----------
 let vF=0,vT=0,vAt=0;
 const shift=()=>{const k=still?1:clamp((performance.now()-vAt)/760);return vF+(vT-vF)*ease(k)};
