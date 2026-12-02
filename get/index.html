@@ -16,16 +16,15 @@
   var ipad = navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
   if (/github\.io$/.test(location.hostname) && !/preview/.test(location.hash)) {
     var store = (/iPhone|iPad|iPod/i.test(ua) || ipad) ? IOS : /Android/i.test(ua) ? PLAY : "";
-    // On a phone the store opens straight away. This page shows only when they come back to it (or the store could not
-    // open), and nothing of it loads until then: opening the store cancels whatever was still downloading.
-    if (store) {
+    // On a phone the store opens straight away, which cuts off whatever this page was still loading. So when they come
+    // back (or the store never opened), the page is loaded afresh with ?stay, which does not send them off again.
+    if (store && !/[?&]stay/.test(location.search)) {
       var root = document.documentElement; root.classList.add("away"); root.style.background = "#060d2c";
-      shown = new Promise(function (done) {
-        var show = function () { root.classList.remove("away"); done(); };
-        setTimeout(show, 2500);
-        document.addEventListener("visibilitychange", function () { if (!document.hidden) show(); });
-        addEventListener("pageshow", function (e) { if (e.persisted) show(); });
-      });
+      shown = new Promise(function () {});
+      var left = false, stay = function () { location.replace(location.pathname + "?stay"); };
+      setTimeout(function () { if (!document.hidden) stay(); }, 8000);
+      document.addEventListener("visibilitychange", function () { if (document.hidden) left = true; else if (left) stay(); });
+      addEventListener("pageshow", function (e) { if (e.persisted) stay(); });
       location.replace(store);
     }
   }
